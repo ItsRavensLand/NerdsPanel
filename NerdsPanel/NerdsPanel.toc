@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: |cff38bdf8Nerds|rPanel
+## Notes: Obsidian AddOn Control Panel, Live Memory/CPU Profiler, Deep Tree Usage Inspector & Sets Manager.
+## Author: Council of Nerds
+## Version: 1.0.0
+## SavedVariables: NerdsPanelDB
+
+NerdsPanelCore.lua
+NerdsPanelUI.lua
