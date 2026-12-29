@@ -1393,43 +1393,90 @@ end
 
 local escBtn = nil
 
+local function SkinEscButton(b)
+	if not b or b._npSkinned then return end
+	if _G.ElvUI and type(_G.ElvUI[1]) == "table" and _G.ElvUI[1].GetModule then
+		local ok, S = pcall(_G.ElvUI[1].GetModule, _G.ElvUI[1], "Skins", true)
+		if ok and S and S.HandleButton then
+			pcall(S.HandleButton, S, b)
+			b._npSkinned = true
+		end
+	end
+end
+
+local function LayoutEscButton()
+	if not GameMenuFrame or not escBtn then return end
+	local logout = _G.GameMenuButtonLogout
+	if not logout then return end
+	local db = NP.GetDB()
+	local btnH = (logout.GetHeight and logout:GetHeight()) or 21
+	local btnW = (logout.GetWidth and logout:GetWidth()) or 144
+
+	if not db.showEscButton then
+		escBtn:Hide()
+		if escBtn._prevAnchor then
+			local _, curRel = logout:GetPoint()
+			if curRel == escBtn then
+				logout:ClearAllPoints()
+				logout:SetPoint("TOPLEFT", escBtn._prevAnchor, "BOTTOMLEFT", 0, -16)
+			end
+		end
+		if GameMenuFrame._npExpanded then
+			GameMenuFrame:SetHeight((GameMenuFrame:GetHeight() or 292) - (btnH + 1))
+			GameMenuFrame._npExpanded = nil
+		end
+		return
+	end
+
+	SkinEscButton(escBtn)
+	escBtn:SetSize(btnW, btnH)
+	escBtn:Show()
+
+	-- Chain cleanly right above GameMenuButtonLogout so we never overlap ElvUI or AddOns!
+	local _, relTo = logout:GetPoint()
+	if not relTo or relTo == GameMenuFrame then
+		relTo = _G.ElvUI_MenuButton or _G.ElvUI_AddonListButton or _G.GameMenuButtonAddOns or _G.GameMenuButtonMacros
+	end
+	if relTo and relTo ~= escBtn then
+		escBtn._prevAnchor = relTo
+		escBtn:ClearAllPoints()
+		escBtn:SetPoint("TOPLEFT", relTo, "BOTTOMLEFT", 0, -1)
+		logout:ClearAllPoints()
+		logout:SetPoint("TOPLEFT", escBtn, "BOTTOMLEFT", 0, -16)
+	end
+
+	if not GameMenuFrame._npExpanded then
+		GameMenuFrame:SetHeight((GameMenuFrame:GetHeight() or 292) + btnH + 1)
+		GameMenuFrame._npExpanded = true
+	end
+end
+
 function NP:UpdateEscButton()
 	local db = NP.GetDB()
 	if not GameMenuFrame then return end
 	if not db.showEscButton then
-		if escBtn then escBtn:Hide() end
+		if escBtn then LayoutEscButton() end
 		return
 	end
 	if not escBtn then
 		local b = CreateFrame("Button", "GameMenuButtonNerdsPanel", GameMenuFrame, "GameMenuButtonTemplate")
-		b:SetText("NerdsPanel")
+		b:SetText(NP.GetClassHex() .. "Nerds|rPanel")
 		b:SetScript("OnClick", function()
 			if HideUIPanel then HideUIPanel(GameMenuFrame) else GameMenuFrame:Hide() end
 			if NP.ToggleUI then NP:ToggleUI() end
 		end)
+		SkinEscButton(b)
 		escBtn = b
 
-		GameMenuFrame:HookScript("OnShow", function(self)
-			if not NP.GetDB().showEscButton then
-				escBtn:Hide()
-				return
-			end
-			escBtn:Show()
-			-- Anchor cleanly directly below GameMenuButtonMacros (or Keybindings) and expand panel height once per show
-			local anchor = _G.GameMenuButtonMacros or _G.GameMenuButtonKeybindings or _G.GameMenuButtonUIOptions
-			local logout = _G.GameMenuButtonLogout
-			if anchor and logout then
-				escBtn:ClearAllPoints()
-				escBtn:SetPoint("TOP", anchor, "BOTTOM", 0, -1)
-				logout:ClearAllPoints()
-				logout:SetPoint("TOP", escBtn, "BOTTOM", 0, -16)
-				local curH = self:GetHeight() or 292
-				if not self._npBaseH then self._npBaseH = curH end
-				self:SetHeight(self._npBaseH + 24)
-			end
+		GameMenuFrame:HookScript("OnShow", function()
+			LayoutEscButton()
 		end)
 	end
-	escBtn:Show()
+	if GameMenuFrame:IsShown() then
+		LayoutEscButton()
+	else
+		escBtn:Show()
+	end
 end
 
 -- Dockable NerdsDock Pill (NerdsPanelPill) --------------------------
