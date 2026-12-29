@@ -1404,6 +1404,19 @@ local function SkinEscButton(b)
 	end
 end
 
+local function UnlinkEscButton()
+	if not escBtn then return end
+	local logout = _G.GameMenuButtonLogout
+	if logout and escBtn._prevAnchor then
+		local _, curRel = logout:GetPoint()
+		if curRel == escBtn then
+			logout:ClearAllPoints()
+			logout:SetPoint("TOPLEFT", escBtn._prevAnchor, "BOTTOMLEFT", 0, -16)
+		end
+	end
+	escBtn:ClearAllPoints()
+end
+
 local function LayoutEscButton()
 	if not GameMenuFrame or not escBtn then return end
 	local logout = _G.GameMenuButtonLogout
@@ -1413,14 +1426,8 @@ local function LayoutEscButton()
 	local btnW = (logout.GetWidth and logout:GetWidth()) or 144
 
 	if not db.showEscButton then
+		UnlinkEscButton()
 		escBtn:Hide()
-		if escBtn._prevAnchor then
-			local _, curRel = logout:GetPoint()
-			if curRel == escBtn then
-				logout:ClearAllPoints()
-				logout:SetPoint("TOPLEFT", escBtn._prevAnchor, "BOTTOMLEFT", 0, -16)
-			end
-		end
 		if GameMenuFrame._npExpanded then
 			GameMenuFrame:SetHeight((GameMenuFrame:GetHeight() or 292) - (btnH + 1))
 			GameMenuFrame._npExpanded = nil
@@ -1434,7 +1441,7 @@ local function LayoutEscButton()
 
 	-- Chain cleanly right above GameMenuButtonLogout so we never overlap ElvUI or AddOns!
 	local _, relTo = logout:GetPoint()
-	if not relTo or relTo == GameMenuFrame then
+	if not relTo or relTo == GameMenuFrame or relTo == escBtn then
 		relTo = _G.ElvUI_MenuButton or _G.ElvUI_AddonListButton or _G.GameMenuButtonAddOns or _G.GameMenuButtonMacros
 	end
 	if relTo and relTo ~= escBtn then
@@ -1470,6 +1477,10 @@ function NP:UpdateEscButton()
 
 		GameMenuFrame:HookScript("OnShow", function()
 			LayoutEscButton()
+		end)
+		-- Restore Logout anchor & clear escBtn points on hide so ElvUI's OnShow never hits a circular SetPoint!
+		GameMenuFrame:HookScript("OnHide", function()
+			UnlinkEscButton()
 		end)
 	end
 	if GameMenuFrame:IsShown() then
